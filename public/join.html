@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏸 参加登録</title>
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --orange: #f59e0b;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    header {
+      background: var(--primary); color: white;
+      padding: 18px 20px; text-align: center;
+    }
+    header h1 { font-size: 1.2rem; font-weight: 700; }
+    header p { font-size: 0.78rem; opacity: 0.75; margin-top: 4px; }
+
+    main { flex: 1; padding: 18px 16px; max-width: 480px; width: 100%; margin: 0 auto; }
+
+    .card {
+      background: var(--card); border-radius: 14px;
+      padding: 24px 20px; box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1rem; color: var(--primary); margin-bottom: 6px; font-weight: 700; }
+    .card p { font-size: 0.83rem; color: var(--muted); margin-bottom: 18px; }
+
+    /* 選択ボタン */
+    .mode-select {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .mode-btn {
+      border: 2px solid var(--border); border-radius: 12px;
+      background: var(--card); padding: 20px 12px;
+      text-align: center; cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .mode-btn:hover { border-color: var(--accent); background: #eff6ff; }
+    .mode-btn .icon { font-size: 2rem; margin-bottom: 8px; }
+    .mode-btn .label { font-size: 0.9rem; font-weight: 700; color: var(--primary); }
+    .mode-btn .sub { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+    .mode-btn.join-btn:hover { border-color: var(--green); background: #f0fdf4; }
+    .mode-btn.view-btn:hover { border-color: var(--accent); background: #eff6ff; }
+
+    input[type="text"] {
+      width: 100%; padding: 13px 16px;
+      font-size: 1.05rem; border: 2px solid var(--border);
+      border-radius: 10px; outline: none;
+      transition: border-color 0.2s; text-align: center;
+      margin-bottom: 10px;
+    }
+    input[type="text"]:focus { border-color: var(--green); }
+    input[type="text"]::placeholder { color: #c0c0c0; }
+
+    .btn {
+      width: 100%; border: none; border-radius: 10px;
+      padding: 13px; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-green  { background: var(--green);   color: white; }
+    .btn-outline {
+      background: transparent; border: 2px solid var(--border);
+      color: var(--muted); font-weight: 600; font-size: 0.85rem;
+      padding: 10px;
+    }
+
+    .error-msg { color: #ef4444; font-size: 0.82rem; margin-bottom: 8px; }
+
+    /* 戻るリンク */
+    .back-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.8rem; color: var(--muted); cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .back-link:hover { color: var(--accent); }
+
+    /* Success */
+    .success-card { text-align: center; }
+    .success-icon { font-size: 2.8rem; margin-bottom: 10px; }
+    .success-card h2 { color: var(--green); }
+    .name-big { font-size: 1.5rem; font-weight: 800; color: var(--primary); margin: 8px 0 4px; }
+
+    /* Schedule */
+    .schedule-card { padding: 18px; }
+    .schedule-card h3 { font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 12px; }
+
+    .round-item {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 8px;
+      font-size: 0.83rem; transition: opacity 0.3s;
+    }
+    .round-item.done { opacity: 0.35; }
+    .round-item.my-round   { border-color: var(--accent); background: #eff6ff; }
+    .round-item.next-round { border-color: var(--orange); background: #fffbeb; }
+
+    .round-num {
+      font-weight: 700; font-size: 0.78rem; color: var(--muted);
+      margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+    }
+    .badge {
+      display: inline-block; border-radius: 10px;
+      padding: 1px 8px; font-size: 0.65rem; font-weight: 700;
+    }
+    .badge-me   { background: var(--accent); color: white; }
+    .badge-next { background: var(--orange); color: white; }
+    .badge-done { background: #d1d5db; color: #6b7280; }
+
+    .match-line { color: var(--text); line-height: 1.6; }
+    .sitting-line { color: var(--muted); margin-top: 4px; font-size: 0.78rem; }
+
+    .not-generated {
+      text-align: center; color: var(--muted);
+      font-size: 0.85rem; padding: 20px 0;
+    }
+
+    footer { padding: 14px; text-align: center; font-size: 0.72rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🏸 バドミントン</h1>
+  <p>組み合わせ自動生成アプリ</p>
+</header>
+
+<main>
+
+  <!-- モード選択 -->
+  <div class="card" id="modeCard">
+    <h2>何をしますか？</h2>
+    <p>参加登録する場合は「新規参加」、<br>スケジュールを確認するだけなら「表示」を選んでください。</p>
+    <div class="mode-select">
+      <div class="mode-btn join-btn" onclick="showJoinForm()">
+        <div class="icon">✏️</div>
+        <div class="label">新規参加</div>
+        <div class="sub">名前を登録する</div>
+      </div>
+      <div class="mode-btn view-btn" onclick="showViewMode()">
+        <div class="icon">👀</div>
+        <div class="label">表示</div>
+        <div class="sub">進捗を確認する</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新規参加フォーム -->
+  <div id="joinSection" style="display:none">
+    <div class="back-link" onclick="backToMode()">← 戻る</div>
+    <div class="card" id="joinCard">
+      <h2>新規参加</h2>
+      <p>あなたの名前を入力してください</p>
+      <input type="text" id="nameInput" placeholder="名前を入力" maxlength="20"
+             autocomplete="off" autocorrect="off" spellcheck="false" />
+      <div class="error-msg" id="errorMsg"></div>
+      <button class="btn btn-green" id="joinBtn" onclick="joinGame()">参加する</button>
+    </div>
+    <div class="card success-card" id="successCard" style="display:none">
+      <div class="success-icon">🎉</div>
+      <h2>登録完了！</h2>
+      <div class="name-big" id="myNameDisplay"></div>
+      <p>スケジュールが生成されるまでお待ちください</p>
+    </div>
+  </div>
+
+  <!-- スケジュール（参加後 or 表示モード） -->
+  <div id="scheduleSection" style="display:none">
+    <div class="back-link" id="scheduleBack" onclick="backToMode()">← 戻る</div>
+    <div class="card schedule-card">
+      <h3 id="scheduleTitle">📋 スケジュール</h3>
+      <div id="scheduleList">
+        <div class="not-generated">スケジュール生成を待っています...</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>バドミントン組み合わせアプリ</footer>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+  let myPlayer = null;
+  let mode = 'select'; // 'select' | 'join' | 'view'
+
+  document.getElementById('nameInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') joinGame();
+  });
+
+  socket.on('state', (state) => {
+    if (mode === 'view' || (mode === 'join' && myPlayer)) {
+      renderSchedule(state);
+    }
+  });
+
+  socket.on('joinSuccess', (player) => {
+    myPlayer = player;
+    document.getElementById('joinCard').style.display = 'none';
+    document.getElementById('successCard').style.display = 'block';
+    document.getElementById('myNameDisplay').textContent = player.name + 'さん';
+    // スケジュールも表示開始
+    document.getElementById('scheduleSection').style.display = 'block';
+    document.getElementById('scheduleBack').style.display = 'none'; // 登録後は戻れない
+  });
+
+  socket.on('joinError', (msg) => {
+    document.getElementById('errorMsg').textContent = msg;
+    document.getElementById('joinBtn').disabled = false;
+  });
+
+  function showJoinForm() {
+    mode = 'join';
+    document.getElementById('modeCard').style.display = 'none';
+    document.getElementById('joinSection').style.display = 'block';
+  }
+
+  function showViewMode() {
+    mode = 'view';
+    document.getElementById('modeCard').style.display = 'none';
+    document.getElementById('scheduleSection').style.display = 'block';
+    // 現在の状態を要求
+    socket.emit('getState');
+  }
+
+  function backToMode() {
+    mode = 'select';
+    document.getElementById('modeCard').style.display = 'block';
+    document.getElementById('joinSection').style.display = 'none';
+    document.getElementById('scheduleSection').style.display = 'none';
+    document.getElementById('joinCard').style.display = 'block';
+    document.getElementById('successCard').style.display = 'none';
+    document.getElementById('errorMsg').textContent = '';
+    document.getElementById('nameInput').value = '';
+    document.getElementById('joinBtn').disabled = false;
+    myPlayer = null;
+  }
+
+  function joinGame() {
+    const name = document.getElementById('nameInput').value.trim();
+    if (!name) { document.getElementById('errorMsg').textContent = '名前を入力してください'; return; }
+    document.getElementById('errorMsg').textContent = '';
+    document.getElementById('joinBtn').disabled = true;
+    socket.emit('join', { name });
+  }
+
+  function renderSchedule(state) {
+    const { rounds, generated } = state;
+    const list = document.getElementById('scheduleList');
+
+    if (!generated || rounds.length === 0) {
+      list.innerHTML = '<div class="not-generated">スケジュール生成を待っています...</div>';
+      return;
+    }
+
+    const doneCount = rounds.filter(r => r.done).length;
+    document.getElementById('scheduleTitle').textContent =
+      `📋 スケジュール (${doneCount}/${rounds.length} 完了)`;
+
+    const myNextRound = myPlayer
+      ? rounds.find(r => !r.done && r.courts.some(c =>
+          [...c.team1, ...c.team2].some(p => p.id === myPlayer.id)))
+      : null;
+
+    list.innerHTML = rounds.map(r => {
+      const isMyCourt = myPlayer && r.courts.some(c =>
+        [...c.team1, ...c.team2].some(p => p.id === myPlayer.id));
+      const isNext = myNextRound && r.id === myNextRound.id;
+      const cls = r.done ? 'done' : isNext ? 'next-round' : isMyCourt ? 'my-round' : '';
+
+      const matchLines = r.courts.map(c => {
+        const t1 = `${esc(c.team1[0].name)} &amp; ${esc(c.team1[1].name)}`;
+        const t2 = `${esc(c.team2[0].name)} &amp; ${esc(c.team2[1].name)}`;
+        return `<div class="match-line">コート${c.id}: ${t1} <span style="color:var(--muted)">vs</span> ${t2}</div>`;
+      }).join('');
+
+      const sittingLine = r.sitting.length > 0
+        ? `<div class="sitting-line">待機: ${r.sitting.map(p => esc(p.name)).join(', ')}</div>` : '';
+
+      const badge = r.done
+        ? '<span class="badge badge-done">✓ 終了</span>'
+        : isNext
+          ? '<span class="badge badge-next">▶ 次の試合</span>'
+          : isMyCourt
+            ? '<span class="badge badge-me">あなたの試合</span>'
+            : '';
+
+      return `
+        <div class="round-item ${cls}">
+          <div class="round-num">第 ${r.id} ラウンド ${badge}</div>
+          ${matchLines}
+          ${sittingLine}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>

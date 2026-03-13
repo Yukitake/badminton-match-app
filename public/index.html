@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏸 バドミントン組み合わせ</title>
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.2rem; font-weight: 700; }
+    .header-sub { font-size: 0.8rem; opacity: 0.75; }
+
+    main { padding: 14px 16px; max-width: 960px; margin: 0 auto; }
+
+    /* Status bar */
+    .status-bar {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      font-size: 0.9rem;
+    }
+    .player-count { font-weight: 700; color: var(--primary); }
+
+    /* Buttons */
+    .btn {
+      border: none; border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.88rem; font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-green  { background: var(--green);  color: white; }
+    .btn-orange { background: var(--orange); color: white; }
+    .btn-red    { background: var(--red);    color: white; }
+    .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--muted); }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+    /* QR section */
+    .qr-section {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .qr-toggle {
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; user-select: none;
+    }
+    .qr-toggle h2 { font-size: 0.95rem; color: var(--primary); font-weight: 700; }
+    .qr-body { margin-top: 14px; text-align: center; }
+    .qr-body img { border-radius: 8px; max-width: 180px; }
+    .qr-url { margin-top: 8px; font-size: 0.75rem; color: var(--muted); word-break: break-all; }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .card-title { font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-bottom: 12px; }
+
+    /* Player chips */
+    .chip-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--primary);
+      display: flex; align-items: center; gap: 5px;
+    }
+    .chip-remove {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: none; background: #dbeafe; color: var(--accent);
+      cursor: pointer; font-size: 0.7rem; display: flex;
+      align-items: center; justify-content: center; padding: 0;
+    }
+    .chip-remove:hover { background: var(--red); color: white; }
+
+    /* Generate controls */
+    .generate-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .rounds-input-wrap {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.88rem; color: var(--text);
+    }
+    input[type="number"] {
+      width: 64px;
+      padding: 8px 10px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      text-align: center;
+      outline: none;
+    }
+    input[type="number"]:focus { border-color: var(--accent); }
+
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+
+    /* ===== Round cards ===== */
+    .rounds-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .round-card {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+      overflow: hidden;
+      transition: opacity 0.3s;
+    }
+    .round-card.done {
+      opacity: 0.38;
+    }
+
+    .round-header {
+      background: var(--primary);
+      color: white;
+      padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px;
+    }
+    .round-card.done .round-header { background: #9ca3af; }
+    .round-title { font-weight: 700; font-size: 0.95rem; }
+    .done-badge {
+      font-size: 0.75rem; background: rgba(255,255,255,0.25);
+      border-radius: 10px; padding: 2px 10px;
+    }
+
+    .round-body { padding: 14px 16px; }
+
+    /* Courts inside a round */
+    .courts-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .court-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .court-label {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
+      color: var(--muted); margin-bottom: 8px; text-transform: uppercase;
+    }
+    .vs-row { display: flex; align-items: center; gap: 8px; }
+    .team {
+      flex: 1;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .team-label { font-size: 0.65rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+    .team-a .team-label { color: var(--accent); }
+    .team-b .team-label { color: var(--orange); }
+    .team-names { font-size: 0.85rem; font-weight: 600; line-height: 1.5; }
+    .vs-sep { font-size: 0.9rem; font-weight: 900; color: var(--muted); flex-shrink: 0; }
+
+    /* Sitting out */
+    .sitting-row {
+      font-size: 0.78rem; color: var(--muted);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .sitting-row .label { font-weight: 600; }
+    .sitting-name {
+      background: #f3f4f6; border-radius: 10px; padding: 2px 8px;
+      color: var(--text); font-size: 0.78rem;
+    }
+
+    /* Done button row */
+    .round-footer {
+      padding: 0 16px 14px;
+      display: flex; justify-content: flex-end;
+    }
+
+    /* Footer */
+    .footer-actions {
+      display: flex; gap: 10px; justify-content: center;
+      padding: 10px 0 32px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1f2937; color: white;
+      padding: 9px 20px; border-radius: 30px;
+      font-size: 0.88rem; font-weight: 500;
+      transition: transform 0.3s; z-index: 100; white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Stats table */
+    #statsTable th, #statsTable td {
+      padding: 7px 10px; text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    #statsTable th { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    #statsTable td:not(:first-child) { text-align: center; }
+    #statsTable th:not(:first-child) { text-align: center; }
+    #statsTable tr:last-child td { border-bottom: none; }
+    .bar-wrap { display:flex; align-items:center; gap:6px; }
+    .bar { height:8px; border-radius:4px; background:var(--accent); min-width:4px; transition:width 0.3s; }
+
+    @media (max-width: 480px) {
+      .courts-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🏸 バドミントン組み合わせ</h1>
+  <span class="header-sub" id="headerSub">待機中</span>
+</header>
+
+<main>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span class="player-count" id="playerCount">参加者: 0人</span>
+    <span id="statusText" style="color:var(--muted)">参加者を待っています</span>
+  </div>
+
+  <!-- QR code -->
+  <div class="qr-section">
+    <div class="qr-toggle" onclick="toggleQR()">
+      <h2>📱 QRコードで参加</h2>
+      <span id="qrArrow">▼</span>
+    </div>
+    <div class="qr-body" id="qrBody">
+      <div id="qrContent" style="display:none">
+        <img id="qrImg" src="" alt="QR Code" />
+        <div class="qr-url" id="qrUrl"></div>
+      </div>
+      <div id="qrLoading" style="color:var(--muted);font-size:0.85rem">読み込み中...</div>
+    </div>
+  </div>
+
+  <!-- Player list -->
+  <div class="card" id="playerCard" style="display:none">
+    <div class="card-title">👥 参加者一覧</div>
+    <div class="chip-list" id="playerList"></div>
+  </div>
+
+  <!-- Generate controls -->
+  <div class="card" id="generateCard">
+    <div class="card-title">⚙️ スケジュール生成</div>
+    <div class="generate-row">
+      <div class="rounds-input-wrap">
+        <label for="numRounds">ラウンド数</label>
+        <input type="number" id="numRounds" value="10" min="1" max="30" />
+        <span>回</span>
+      </div>
+      <button class="btn btn-green" id="generateBtn" onclick="generateSchedule()" disabled>
+        スケジュール生成
+      </button>
+    </div>
+    <div class="hint" id="generateHint">4人以上参加するとスケジュールを生成できます</div>
+  </div>
+
+  <!-- Rounds list -->
+  <div id="roundsSection" style="display:none">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+      <div style="font-size:0.95rem; font-weight:700; color:var(--primary)" id="roundsTitle"></div>
+      <span id="doneCount" style="font-size:0.82rem; color:var(--muted)"></span>
+    </div>
+    <div class="rounds-list" id="roundsList"></div>
+  </div>
+
+  <!-- 出場回数 -->
+  <div id="statsSection" style="display:none">
+    <div class="card" style="padding:16px 18px">
+      <div class="card-title">📊 出場回数</div>
+      <table id="statsTable" style="width:100%; border-collapse:collapse; font-size:0.875rem;"></table>
+    </div>
+  </div>
+
+  <div class="footer-actions">
+    <button class="btn btn-outline btn-sm" onclick="confirmReset()">リセット</button>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+  let qrVisible = true;
+
+  fetch('/api/qrcode').then(r => r.json()).then(({ qr, url }) => {
+    document.getElementById('qrImg').src = qr;
+    document.getElementById('qrUrl').textContent = url;
+    document.getElementById('qrContent').style.display = 'block';
+    document.getElementById('qrLoading').style.display = 'none';
+  });
+
+  function toggleQR() {
+    qrVisible = !qrVisible;
+    document.getElementById('qrBody').style.display = qrVisible ? 'block' : 'none';
+    document.getElementById('qrArrow').textContent = qrVisible ? '▲' : '▼';
+  }
+
+  socket.on('state', renderState);
+
+  function calcStats(players, rounds) {
+    const map = {};
+    players.forEach(p => { map[p.id] = { name: p.name, play: 0, sit: 0 }; });
+    rounds.forEach(r => {
+      r.courts.forEach(c => {
+        [...c.team1, ...c.team2].forEach(p => { if (map[p.id]) map[p.id].play++; });
+      });
+      r.sitting.forEach(p => { if (map[p.id]) map[p.id].sit++; });
+    });
+    return Object.values(map).sort((a, b) => b.play - a.play);
+  }
+
+  function renderState(state) {
+    const { players, rounds, generated } = state;
+
+    // Header / status
+    document.getElementById('playerCount').textContent = `参加者: ${players.length}人`;
+    document.getElementById('headerSub').textContent = generated
+      ? `${rounds.length}ラウンド生成済`
+      : `待機中 ${players.length}人`;
+    document.getElementById('statusText').textContent = generated
+      ? `スケジュール生成済み (${rounds.filter(r => r.done).length}/${rounds.length} 完了)`
+      : players.length < 4
+        ? `あと${4 - players.length}人で生成できます`
+        : `${players.length}人 — スケジュールを生成してください`;
+
+    // Player list
+    if (players.length > 0) {
+      document.getElementById('playerCard').style.display = 'block';
+      document.getElementById('playerList').innerHTML = players.map(p => `
+        <div class="chip">
+          ${esc(p.name)}
+          ${!generated ? `<button class="chip-remove" onclick="removePlayer(${p.id})" title="削除">×</button>` : ''}
+        </div>
+      `).join('');
+    } else {
+      document.getElementById('playerCard').style.display = 'none';
+    }
+
+    // Generate controls
+    const generateBtn = document.getElementById('generateBtn');
+    generateBtn.disabled = players.length < 4;
+    generateBtn.textContent = generated ? '再生成' : 'スケジュール生成';
+    document.getElementById('generateHint').textContent = players.length < 4
+      ? `あと${4 - players.length}人参加するとスケジュールを生成できます`
+      : `${players.length}人 × ${document.getElementById('numRounds').value}ラウンドで生成します`;
+
+    // Stats
+    if (generated && rounds.length > 0) {
+      const stats = calcStats(players, rounds);
+      const maxPlay = Math.max(...stats.map(s => s.play), 1);
+      document.getElementById('statsSection').style.display = 'block';
+      document.getElementById('statsTable').innerHTML = `
+        <thead>
+          <tr>
+            <th>名前</th>
+            <th>出場</th>
+            <th>待機</th>
+            <th style="min-width:80px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${stats.map(s => `
+            <tr>
+              <td style="font-weight:600">${esc(s.name)}</td>
+              <td style="font-weight:700; color:var(--accent)">${s.play}</td>
+              <td style="color:var(--muted)">${s.sit}</td>
+              <td>
+                <div class="bar-wrap">
+                  <div class="bar" style="width:${Math.round(s.play / maxPlay * 80)}px"></div>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+    } else {
+      document.getElementById('statsSection').style.display = 'none';
+    }
+
+    // Rounds
+    if (generated && rounds.length > 0) {
+      document.getElementById('roundsSection').style.display = 'block';
+      const doneCount = rounds.filter(r => r.done).length;
+      document.getElementById('roundsTitle').textContent = `📋 スケジュール (${rounds.length}ラウンド)`;
+      document.getElementById('doneCount').textContent = `${doneCount} / ${rounds.length} 完了`;
+      document.getElementById('roundsList').innerHTML = rounds.map(r => renderRound(r)).join('');
+    } else {
+      document.getElementById('roundsSection').style.display = 'none';
+    }
+  }
+
+  function renderRound(round) {
+    const courtsHtml = round.courts.map(c => `
+      <div class="court-box">
+        <div class="court-label">コート ${c.id}</div>
+        <div class="vs-row">
+          <div class="team team-a">
+            <div class="team-label">チーム A</div>
+            <div class="team-names">${esc(c.team1[0].name)}<br>${esc(c.team1[1].name)}</div>
+          </div>
+          <div class="vs-sep">VS</div>
+          <div class="team team-b">
+            <div class="team-label">チーム B</div>
+            <div class="team-names">${esc(c.team2[0].name)}<br>${esc(c.team2[1].name)}</div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    const sittingHtml = round.sitting.length > 0 ? `
+      <div class="sitting-row">
+        <span class="label">待機:</span>
+        ${round.sitting.map(p => `<span class="sitting-name">${esc(p.name)}</span>`).join('')}
+      </div>
+    ` : '';
+
+    return `
+      <div class="round-card ${round.done ? 'done' : ''}" id="round-${round.id}">
+        <div class="round-header">
+          <span class="round-title">第 ${round.id} ラウンド</span>
+          ${round.done ? '<span class="done-badge">✓ 終了</span>' : ''}
+        </div>
+        <div class="round-body">
+          <div class="courts-row">${courtsHtml}</div>
+          ${sittingHtml}
+        </div>
+        <div class="round-footer">
+          <button class="btn btn-sm ${round.done ? 'btn-outline' : 'btn-orange'}"
+                  onclick="markDone(${round.id})">
+            ${round.done ? '元に戻す' : '終わり ✓'}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function generateSchedule() {
+    const numRounds = parseInt(document.getElementById('numRounds').value) || 10;
+    socket.emit('generate', { numRounds });
+    showToast('スケジュールを生成しました！');
+  }
+
+  function markDone(roundId) {
+    socket.emit('markDone', { roundId });
+  }
+
+  function removePlayer(playerId) {
+    socket.emit('removePlayer', { playerId });
+  }
+
+  function confirmReset() {
+    if (confirm('全データをリセットしますか？')) {
+      socket.emit('reset');
+      showToast('リセットしました');
+    }
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+</body>
+</html>
