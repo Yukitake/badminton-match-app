@@ -26,6 +26,7 @@ let state = {
   players: [],    // { id, name }
   rounds: [],     // { id, courts: [{team1, team2}], sitting: [], done: false }
   generated: false,
+  needsRegeneration: false,
 };
 
 let nextPlayerId = 1;
@@ -106,6 +107,7 @@ io.on('connection', (socket) => {
     const player = { id: nextPlayerId++, name };
     state.players.push(player);
     socket.emit('joinSuccess', player);
+    if (state.generated) state.needsRegeneration = true;
     broadcast();
   });
 
@@ -113,8 +115,13 @@ io.on('connection', (socket) => {
   socket.on('generate', ({ numRounds }) => {
     if (state.players.length < 4) return;
     const n = Math.max(1, Math.min(parseInt(numRounds) || 10, 30));
-    state.rounds = generateRounds(state.players, n);
+    const doneRounds = state.rounds.filter(r => r.done);
+    const newRounds = generateRounds(state.players, n);
+    const offset = doneRounds.length;
+    newRounds.forEach((r, i) => { r.id = offset + i + 1; });
+    state.rounds = [...doneRounds, ...newRounds];
     state.generated = true;
+    state.needsRegeneration = false;
     broadcast();
   });
 
@@ -129,16 +136,16 @@ io.on('connection', (socket) => {
   socket.on('removePlayer', ({ playerId }) => {
     state.players = state.players.filter((p) => p.id !== playerId);
     if (state.generated) {
-      // 生成済みの場合は再生成を促すだけ
-      state.generated = false;
-      state.rounds = [];
+      // 完了済みラウンドを保持し、未完了ラウンドをクリア
+      state.rounds = state.rounds.filter(r => r.done);
+      state.needsRegeneration = true;
     }
     broadcast();
   });
 
   // リセット
   socket.on('reset', () => {
-    state = { players: [], rounds: [], generated: false };
+    state = { players: [], rounds: [], generated: false, needsRegeneration: false };
     nextPlayerId = 1;
     broadcast();
   });

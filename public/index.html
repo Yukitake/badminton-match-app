@@ -289,6 +289,9 @@
   <!-- Generate controls -->
   <div class="card" id="generateCard">
     <div class="card-title">⚙️ スケジュール生成</div>
+    <div id="regenWarning" style="display:none; background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:10px 14px; margin-bottom:12px; font-size:0.85rem; color:#92400e;">
+      ⚠️ メンバーが変更されました。残りのラウンドを再生成してください。
+    </div>
     <div class="generate-row">
       <div class="rounds-input-wrap">
         <label for="numRounds">ラウンド数</label>
@@ -360,7 +363,7 @@
   }
 
   function renderState(state) {
-    const { players, rounds, generated } = state;
+    const { players, rounds, generated, needsRegeneration } = state;
 
     // Header / status
     document.getElementById('playerCount').textContent = `参加者: ${players.length}人`;
@@ -379,7 +382,7 @@
       document.getElementById('playerList').innerHTML = players.map(p => `
         <div class="chip">
           ${esc(p.name)}
-          ${!generated ? `<button class="chip-remove" onclick="removePlayer(${p.id})" title="削除">×</button>` : ''}
+          <button class="chip-remove" onclick="removePlayer(${p.id})" title="削除">×</button>
         </div>
       `).join('');
     } else {
@@ -388,11 +391,16 @@
 
     // Generate controls
     const generateBtn = document.getElementById('generateBtn');
+    const numRoundsVal = document.getElementById('numRounds').value;
     generateBtn.disabled = players.length < 4;
-    generateBtn.textContent = generated ? '再生成' : 'スケジュール生成';
-    document.getElementById('generateHint').textContent = players.length < 4
-      ? `あと${4 - players.length}人参加するとスケジュールを生成できます`
-      : `${players.length}人 × ${document.getElementById('numRounds').value}ラウンドで生成します`;
+    generateBtn.textContent = needsRegeneration ? '残りのラウンドを再生成' : (generated ? '再生成' : 'スケジュール生成');
+    generateBtn.className = `btn ${needsRegeneration ? 'btn-orange' : 'btn-green'}`;
+    document.getElementById('regenWarning').style.display = needsRegeneration ? 'block' : 'none';
+    document.getElementById('generateHint').textContent = needsRegeneration
+      ? `${players.length}人 × ${numRoundsVal}ラウンドを追加生成します（完了済みラウンドは保持されます）`
+      : players.length < 4
+        ? `あと${4 - players.length}人参加するとスケジュールを生成できます`
+        : `${players.length}人 × ${numRoundsVal}ラウンドで生成します`;
 
     // Stats
     if (generated && rounds.length > 0) {
@@ -490,12 +498,12 @@
     showToast('スケジュールを生成しました！');
   }
 
-  function markDone(roundId) {
-    socket.emit('markDone', { roundId });
-  }
-
   function removePlayer(playerId) {
     socket.emit('removePlayer', { playerId });
+  }
+
+  function markDone(roundId) {
+    socket.emit('markDone', { roundId });
   }
 
   function confirmReset() {
