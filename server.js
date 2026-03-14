@@ -146,9 +146,9 @@ io.on('connection', (socket) => {
 
 // QRコード
 app.get('/api/qrcode', async (req, res) => {
-  const ip = getLocalIP();
-  const port = process.env.PORT || 3000;
-  const url = `http://${ip}:${port}/join`;
+  const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+  const host = req.headers.host;
+  const url = `${protocol}://${host}/join`;
   try {
     const qr = await QRCode.toDataURL(url, {
       width: 256, margin: 2,
